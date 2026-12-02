@@ -31,7 +31,7 @@ Android isn't supported: the app reads the iPhone backup format.
    terminal app → quit and reopen it.
 3. **Run it:**
    ```sh
-   git clone https://github.com/<you>/whatsapp-media-downloader.git
+   git clone https://github.com/dmateus/whatsapp-media-downloader.git
    cd whatsapp-media-downloader
    ./run.sh
    ```
