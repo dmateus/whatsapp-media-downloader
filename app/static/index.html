@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Media Downloader</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<!-- ============ Setup ============ -->
+<section id="setup" class="setup" hidden>
+  <div class="setup-inner">
+    <h1>Get your WhatsApp photos and videos onto this Mac</h1>
+    <p class="lede">Everything stays on this computer. The app reads a backup of your iPhone, you choose what to keep, and the keepers are saved to a folder you can upload to Google Photos.</p>
+
+    <ol class="steps">
+      <li>
+        <h2>Back up your iPhone to this Mac</h2>
+        <p>Connect the iPhone with a cable and open Finder. Select the iPhone in the sidebar, choose <b>Back up all the data on your iPhone to this Mac</b>, then click <b>Back Up Now</b>. Wait until it finishes.</p>
+      </li>
+      <li>
+        <h2>Choose the backup</h2>
+        <div id="backup-list" class="backup-list"></div>
+        <div id="backup-error" class="notice" hidden></div>
+        <button id="rescan" class="btn quiet">Look for backups again</button>
+      </li>
+      <li>
+        <h2>Import</h2>
+        <div id="pw-row" class="pw-row" hidden>
+          <label for="pw">This backup is encrypted. Enter the backup password you set in Finder.</label>
+          <input id="pw" type="password" autocomplete="off">
+        </div>
+        <button id="import-btn" class="btn primary" disabled>Import WhatsApp media</button>
+        <div id="import-progress" class="progress" hidden>
+          <div class="bar"><span></span></div>
+          <p class="progress-msg"></p>
+        </div>
+        <div id="import-error" class="notice error" hidden></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ Sorter ============ -->
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="side-head">
+      <div class="meter" id="meter" title="">
+        <div class="meter-bar"><span class="m-keep"></span><span class="m-discard"></span></div>
+        <div class="meter-legend" id="meter-legend"></div>
+      </div>
+    </div>
+    <div class="side-label">
+      <span>Chats, largest first</span>
+      <label class="switch" title="Review every chat with fewer than 500 photos and videos together">
+        <input type="checkbox" id="group-small"> Group small chats
+      </label>
+    </div>
+    <ul id="chat-list" class="chat-list"></ul>
+    <div class="side-foot">
+      <button id="export-open" class="btn primary wide">Save kept media…</button>
+      <button id="export-chats" class="btn quiet wide">Save chats as text</button>
+      <button id="reimport" class="btn quiet wide">Import a newer backup</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <button id="menu" class="btn icon only-mobile" aria-label="Chats">☰</button>
+      <div class="title">
+        <h1 id="chat-name">Pick a chat</h1>
+        <p id="chat-sub" class="sub"></p>
+      </div>
+      <button id="discard-rest" class="btn danger" hidden>Discard the rest of this chat</button>
+      <div class="controls">
+        <div class="seg" id="status-seg" role="tablist">
+          <button data-v="pending" class="on">To review</button>
+          <button data-v="keep">Kept</button>
+          <button data-v="discard">Discarded</button>
+        </div>
+        <div class="seg" id="kind-seg">
+          <button data-v="all" class="on">All</button>
+          <button data-v="image">Photos</button>
+          <button data-v="video">Videos</button>
+        </div>
+        <select id="sort" aria-label="Order">
+          <option value="size">Largest first</option>
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+        </select>
+        <select id="per" aria-label="Per sheet">
+          <option value="8">8 per sheet</option>
+          <option value="12" selected>12 per sheet</option>
+          <option value="20">20 per sheet</option>
+        </select>
+      </div>
+    </header>
+
+    <div id="stage" class="stage">
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" hidden></div>
+    </div>
+
+    <footer id="bar" class="bar-bottom">
+      <div class="tally" id="tally"></div>
+      <div class="actions">
+        <button id="undo" class="btn quiet" title="Undo last sheet (Z)">Undo <kbd>Z</kbd></button>
+        <button id="all-keep" class="btn quiet" title="Keep all (A)">Keep all <kbd>A</kbd></button>
+        <button id="all-discard" class="btn quiet" title="Discard all (D)">Discard all <kbd>D</kbd></button>
+        <button id="commit" class="btn primary">Next sheet <kbd>↵</kbd></button>
+      </div>
+    </footer>
+    <p class="hint" id="hint">Click to keep · double-click to view · arrows + space work too</p>
+  </main>
+</div>
+
+<!-- ============ Viewer ============ -->
+<div id="viewer" class="viewer" hidden>
+  <button class="v-close btn icon" aria-label="Close">✕</button>
+  <button class="v-prev btn icon" aria-label="Previous">‹</button>
+  <div class="v-media" id="v-media"></div>
+  <button class="v-next btn icon" aria-label="Next">›</button>
+  <div class="v-info">
+    <div id="v-meta"></div>
+    <div class="v-actions">
+      <button id="v-keep" class="btn keep">Keep <kbd>K</kbd></button>
+      <button id="v-discard" class="btn discard">Discard <kbd>X</kbd></button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Export ============ -->
+<div id="export" class="modal" hidden>
+  <div class="modal-card">
+    <button class="m-close btn icon" aria-label="Close">✕</button>
+    <h2>Save kept media</h2>
+    <p id="export-sum"></p>
+    <p class="small">Files go to the <b>export</b> folder in this project, one subfolder per chat. Each file is stamped with the date it was sent, so Google Photos puts it on the right day.</p>
+    <button id="export-go" class="btn primary">Save kept media</button>
+    <div id="export-progress" class="progress" hidden>
+      <div class="bar"><span></span></div>
+      <p class="progress-msg"></p>
+    </div>
+    <div id="export-done" hidden>
+      <button id="export-reveal" class="btn">Show in Finder</button>
+      <h3>Then, to free space on the iPhone</h3>
+      <ol class="small after">
+        <li>Upload the export folder at <b>photos.google.com</b> (drag the folder in) and wait for it to finish.</li>
+        <li>On the iPhone: WhatsApp → Settings → Storage and Data → <b>Manage Storage</b>. Open each large chat, tap Select → Select All → Delete. This deletes the media but keeps your messages.</li>
+        <li>Don't use iPhone's “Offload App”. It keeps WhatsApp's documents and data, so it frees almost nothing.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

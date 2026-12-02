@@ -1,0 +1,12 @@
+# Your data: never commit these
+data/
+export/
+chats/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
